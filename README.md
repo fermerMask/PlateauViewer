@@ -1,156 +1,32 @@
-# PLATEAU × Streamlit
+# PLATEAU Multi-Hazard Simulator
 
-2D（※3Dなし）地図可視化アプリ
+[日本語の原文](README.ja.md)
 
-このリポジトリは **PLATEAU（3D都市モデル）を Streamlit 上で
-2D表示のみで可視化するサンプルアプリ**です。
+Explore building footprints from Japan’s PLATEAU city models. Switch between a flat map and extruded buildings, then compare how simple rules change the number of highlighted buildings.
 
-3Dレンダリング（Cesium / three.js / pydeck の extruded 表示など）は使いません。
-建物データ（GeoJSON / CityGML 変換済み）を Streamlit 上で
-シンプルに地図へ描画します。
+![Concept illustration for PLATEAU Multi-Hazard Simulator](overview.svg)
 
----
+*Concept illustration*
 
-## ✨ 特徴
+## Try a sample city
 
-* Streamlitのみで動作
-* Webブラウザで都市データを開ける
-* PLATEAUのGeoJSONデータ対応
+From the repository root, use a Python virtual environment with a POSIX shell.
 
----
-
-## 📁 ディレクトリ構成
-
-```
-project/
-├── main.py
-└── README.md
+```bash
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m streamlit run app.py
 ```
 
----
+Select `toda.geojson` in the sidebar. Choose **洪水** (flood), move **水位(m)** (water level) and compare the highlighted count with the total. Toggle **3D View** to inspect building heights.
 
-## 🚀 インストール
+## What the colors mean
 
-Python 3.9+ 推奨
+Red buildings match the selected rule. Blue buildings fall outside it. For example, the flood rule flags buildings when the selected water level reaches half their height. Other options include **地震** (earthquake), **火災** (fire) and **土砂災害** (landslide).
 
-```
-pip install streamlit geopandas shapely pydeck
-```
+**Educational prototype only.** The rules are illustrative. Missing floor counts and construction years can be randomly generated on each run. Do not use these results for emergency planning or property assessment.
 
-※ pydeckは deck.gl の Python API（今回は2D描画のみ）
+## Add a dataset
 
----
-
-## ▶ 実行方法
-
-```
-streamlit run app.py
-```
-
-自動的にブラウザが開きます：
-
-```
-http://localhost:8501
-```
-
----
-
-## 📌 使用データ
-
-PLATEAU 建物データ（CityGML）を
-GeoJSON に変換して利用します。
-
-例：
-
-```
-data/shibuya_buildings.geojson
-```
-
-CityGML → GeoJSON への変換は
-以下ソフトが使えます：
-
-* QGIS
-* GDAL
-* FME
-* PLATEAU-GIS-Converter
-* plateau-tool
-
----
-
-## 🧠 サンプルコード（app.py）
-
-```python
-import streamlit as st
-import geopandas as gpd
-import pydeck as pdk
-
-st.set_page_config(page_title="PLATEAU Viewer", layout="wide")
-
-st.title("PLATEAU GeoJSON 2D Viewer (Streamlit)")
-
-# GeoJSON 読み込み
-gdf = gpd.read_file("data/shibuya_buildings.geojson")
-
-# 緯度経度の中心を推定
-center_lon = gdf.geometry.centroid.x.mean()
-center_lat = gdf.geometry.centroid.y.mean()
-
-# pydeck 2D レイヤー
-layer = pdk.Layer(
-    "GeoJsonLayer",
-    gdf,
-    stroked=True,
-    filled=True,
-    get_fill_color=[100, 150, 200],
-    line_width_min_pixels=1,
-)
-
-view = pdk.ViewState(
-    latitude=center_lat,
-    longitude=center_lon,
-    zoom=14,
-    pitch=0,
-    bearing=0
-)
-
-st.pydeck_chart(
-    pdk.Deck(
-        layers=[layer],
-        initial_view_state=view,
-        map_style="mapbox://styles/mapbox/light-v9"
-    )
-)
-```
-
-※ `extruded` を指定していないため **2D 表示**
-
----
-
-## 🧩 データ加工について
-
-PLATEAU の建物データには高さ情報も含まれます。
-GeoJSON に変換時に属性を残しておけば：
-
-* 用途別色分け
-* 高さ区分ごとの分類
-* 範囲フィルタリング
-
-などが可能です。
-
----
-
-## 🔖 ライセンス
-
-* 本アプリ：MIT
-* PLATEAU データ：
-  国土交通省「3D都市モデル（PLATEAU）」の利用条件に従ってください
-
----
-
-## 📣 関連リンク
-
-* Streamlit
-* pydeck / deck.gl
-* PLATEAU（国土交通省）
-
-シンプルに PLATEAU データを Streamlit で確認したい方向けの最低構成です。
+Place a building feature collection in [data/](data/) with a `.geojson` or `.json` extension. Check that coordinates are geographic longitude and latitude. The app looks for a field containing `height` and uses fallback values when needed.
